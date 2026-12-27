@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""Copy a node's finished minutes into this repository and push them.   python3 tools/post.py NODE_FOLDER [--loop SECONDS]
+"""Copy a node's finished minutes into this repository and push them.   python3 tools/post.py NODE_FOLDER ... [--loop SECONDS]
 Lines are copied byte for byte into nodes/ID/DAY/HOUR.jsonl (UTC). It refuses to post if anything already public would change. Standard library and git only."""
 import hashlib, json, os, subprocess, sys, time
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -30,17 +30,24 @@ def hours(folder):
             p = "nodes/%s/%s.jsonl" % (r["node"], time.strftime("%Y-%m-%d/%H", time.gmtime(r["minute"])))
             out[p] = out.get(p, b"") + raw; last = raw
     if n:
-        out["latest.json"] = last
+        out["nodes/%s/latest.json" % r["node"]] = last
     return out
 
 
-def post(folder):
-    for p, body in hours(folder).items():
+def post(folders):
+    new = {}
+    for f in folders:
+        if os.path.isdir(os.path.join(f, "data")):
+            new.update(hours(f))
+    if not new:
+        return "nothing recorded yet"
+    new["latest.json"] = max((b for p, b in new.items() if p.endswith("/latest.json")), key=lambda b: json.loads(b)["minute"])
+    for p, body in new.items():
         q = os.path.join(REPO, p)
         old = open(q, "rb").read() if os.path.exists(q) else b""
         if body == old:
             continue
-        if p != "latest.json" and not body.startswith(old):
+        if not p.endswith("latest.json") and not body.startswith(old):
             sys.exit("%s would change what is already public; nothing posted" % p)
         os.makedirs(os.path.dirname(q), exist_ok=True)
         with open(q + ".tmp", "wb") as f:
@@ -57,14 +64,15 @@ def post(folder):
 
 
 if __name__ == "__main__":
-    folder, said = os.path.expanduser(sys.argv[1]), None
+    a = sys.argv[1:]; every = int(a[a.index("--loop") + 1]) if "--loop" in a else 0
+    folders, said = [os.path.expanduser(x) for x in (a[:a.index("--loop")] if every else a)], None
     while True:
         try:
-            s = post(folder)
+            s = post(folders)
         except (OSError, subprocess.TimeoutExpired) as e:
             s = "failed; trying again next time: " + type(e).__name__
         if s != said:
             print(time.strftime("%FT%TZ", time.gmtime()), s, flush=True); said = s
-        if "--loop" not in sys.argv:
+        if not every:
             sys.exit(s != "public up to date")
-        time.sleep(int(sys.argv[sys.argv.index("--loop") + 1]))
+        time.sleep(every)

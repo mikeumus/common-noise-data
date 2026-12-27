@@ -1,22 +1,28 @@
 # Common Noise: the data
 
-Every minute recorded by the first [Common Noise](https://github.com/mikeumus/common-noise) node, posted about every five minutes, exactly as it was saved.
+Every minute recorded by the first [Common Noise](https://github.com/mikeumus/common-noise) nodes, exactly as it was saved.
 
-> **One node so far:** a Flipper Zero, started on 27 December 2026 (UTC). There are no results, and nobody has looked for any yet.
+> **Two nodes so far,** both started on 27 December 2026 (UTC) and run by the same person in one place. There are no results, and nobody has looked for any yet.
+
+| Node | Device | Radio noise | Posted |
+|---|---|---|---|
+| `cn-7ee14923` | Flipper Zero | Yes | About every 5 minutes |
+| `cn-63f969ed` | A small Linux computer with a hardware generator | No | About once an hour |
 
 ## Get it
 
 | What | Where |
 |---|---|
 | The newest posted minute | [`latest.json`](https://raw.githubusercontent.com/mikeumus/common-noise-data/main/latest.json) |
+| The newest minute from one node | `nodes/ID/latest.json` |
 | One hour | `nodes/ID/YYYY-MM-DD/HH.jsonl`, in UTC |
 | Everything | `git clone https://github.com/mikeumus/common-noise-data` |
 
-GitHub can show a copy up to about five minutes old, so expect a delay of up to 10 minutes. A gap means the node was off or unplugged.
+GitHub can show a copy up to about five minutes old, so expect up to 10 minutes on top of the times above. A gap means the node was off or unplugged.
 
 ## What a line holds
 
-Each line is one minute: 60 counts of ones in 200 hardware random bits, 60 counts from a public formula as a control, and the radio noise the device heard, in dBm. From 27 December 2026, 06:14 UTC, `raw` also holds the bits themselves, in base64. [Every field is explained here](https://github.com/mikeumus/common-noise#the-record).
+Each line is one minute: 60 counts of ones in 200 hardware random bits, 60 counts from a public formula as a control, and, if the node has a radio, the noise it heard, in dBm. `raw` also holds the bits themselves, in base64. The Flipper's first 16 minutes don't have it. [Every field is explained here](https://github.com/mikeumus/common-noise#the-record).
 
 ## Check it
 
@@ -30,7 +36,7 @@ Every line contains the SHA-256 of the line before it. The checker follows that 
 
 - **Looking for an effect?** Write down and publish your rule first. In enough random data, something always looks special.
 - **Radio noise is ordinary.** It rises and falls with nearby electronics, weather and transmitters.
-- **It's one device in one place.** That is enough to test the plumbing, and not much else.
+- **It's two devices in one place.** They share power, temperature and radio surroundings, so they could agree for ordinary reasons.
 
 ## Licence
 
